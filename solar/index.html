@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
+<title>PC311_W_TY — Solar &amp; Grid Command Center</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#060910; --bg2:#0a1020; --panel:rgba(16,24,40,.78); --panel2:rgba(10,16,30,.9);
+  --line:rgba(148,163,184,.16); --line2:rgba(148,163,184,.28);
+  --txt:#eef2f8; --mut:#8ea0bb; --dim:#5f7290;
+  --solar:#fbbf24; --load:#fb7185; --grid:#38bdf8; --good:#34d399; --warn:#f59e0b; --bad:#f43f5e;
+  --shadow:0 18px 40px rgba(0,0,0,.45); --r:16px;
+}
+html[data-theme="light"]{
+  --bg:#eef2f9; --bg2:#ffffff; --panel:rgba(255,255,255,.92); --panel2:rgba(248,250,254,.96);
+  --line:rgba(15,23,42,.1); --line2:rgba(15,23,42,.18);
+  --txt:#0f172a; --mut:#53627a; --dim:#64748b; --shadow:0 14px 34px rgba(15,23,42,.12);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:
+    radial-gradient(1200px 600px at 12% -10%, rgba(56,189,248,.14), transparent 60%),
+    radial-gradient(900px 500px at 92% 0%, rgba(251,191,36,.12), transparent 55%),
+    var(--bg);
+  color:var(--txt); min-height:100vh; padding:14px; -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1420px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+.pad{padding:16px}
+.mb{margin-bottom:14px}
+h1,h2,h3,h4{margin:0}
+.t-xs{font-size:11px}.t-s{font-size:12px}.t-m{font-size:13px}
+.mut{color:var(--mut)}.dim{color:var(--dim)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.spread{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.grow{flex:1 1 auto}
+
+/* ---------- header ---------- */
+.topbar{padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+  background:linear-gradient(135deg,rgba(56,189,248,.14),rgba(251,191,36,.07));border:1px solid var(--line2)}
+.brand{display:flex;align-items:center;gap:12px;min-width:260px}
+.logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
+  background:linear-gradient(140deg,#fbbf24,#f97316);box-shadow:0 8px 20px rgba(251,191,36,.35)}
+.logo svg{width:24px;height:24px}
+.brand h1{font-size:17px;letter-spacing:.2px;line-height:1.2}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;font-size:10.5px;font-weight:800;
+  border:1px solid var(--line2);background:var(--panel2);color:var(--mut);letter-spacing:.4px;white-space:nowrap}
+.chip.ok{color:var(--good);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.1)}
+.chip.sun{color:var(--solar);border-color:rgba(251,191,36,.4);background:rgba(251,191,36,.1)}
+.chip.moon{color:var(--grid);border-color:rgba(56,189,248,.4);background:rgba(56,189,248,.1)}
+.chip.off{color:var(--bad);border-color:rgba(244,63,94,.4);background:rgba(244,63,94,.1)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:bp 1.4s infinite}
+@keyframes bp{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(1.4)}}
+.clock{font-variant-numeric:tabular-nums;font-weight:800;font-size:15px;letter-spacing:.5px}
+
+/* ---------- controls ---------- */
+.btn{background:var(--panel2);color:var(--txt);border:1px solid var(--line2);border-radius:10px;
+  padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--grid);transform:translateY(-1px)}
+.btn.pri{background:linear-gradient(135deg,#0ea5e9,#2563eb);border-color:transparent;color:#fff}
+.btn.go{background:linear-gradient(135deg,#34d399,#059669);border-color:transparent;color:#04281c}
+.btn.sm{padding:6px 9px;font-size:11px}
+.btn.on{background:#0284c7;border-color:#38bdf8;color:#fff}
+select,input{background:var(--panel2);border:1px solid var(--line2);color:var(--txt);border-radius:10px;
+  padding:8px 10px;font-size:12.5px;font-family:inherit;width:100%}
+select{cursor:pointer}
+input:focus,select:focus{outline:none;border-color:var(--grid);box-shadow:0 0 0 3px rgba(56,189,248,.14)}
+label{display:block;font-size:10.5px;color:var(--mut);margin-bottom:5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase}
+
+/* ---------- flow diagram ---------- */
+.flowcard{padding:6px 10px 2px}
+#flow{width:100%;height:auto;display:block;max-height:230px}
+.fl-label{font-size:11px;fill:var(--mut);font-weight:700}
+.fl-val{font-size:16px;font-weight:800}
+.fl-node{fill:var(--panel2);stroke:var(--line2)}
+
+/* ---------- kpi ---------- */
+.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px}
+.kpi{padding:14px;cursor:pointer;position:relative;overflow:hidden;transition:.16s}
+.kpi:hover{transform:translateY(-3px);border-color:var(--line2)}
+.kpi::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc,var(--grid))}
+.kpi .lab{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--mut);font-weight:800}
+.kpi .val{font-size:26px;font-weight:800;margin:7px 0 3px;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi .sub{font-size:11.5px;color:var(--mut)}
+.kpi .hint{font-size:10px;color:var(--grid);margin-top:7px;opacity:.75}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{padding:12px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;transition:.15s}
+.stat:hover{border-color:var(--grid);transform:translateY(-2px)}
+.stat .l{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);font-weight:800}
+.stat .v{font-size:18px;font-weight:800;margin-top:5px;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:99px;background:rgba(148,163,184,.2);overflow:hidden;margin-top:9px}
+.bar>i{display:block;height:100%;border-radius:99px;transition:width .5s ease}
+
+/* ---------- layout ---------- */
+.cols{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}
+@media(max-width:1020px){.cols{grid-template-columns:1fr}}
+.entry{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;align-items:end}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mut);font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;position:sticky;top:0;background:var(--panel2);z-index:2}
+tbody tr{cursor:pointer;transition:background .12s}
+tbody tr:hover{background:rgba(56,189,248,.08)}
+.scroll{overflow:auto;max-height:420px;border-radius:12px;border:1px solid var(--line)}
+.tag{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800}
+.tag.g{background:rgba(52,211,153,.14);color:var(--good)}
+.tag.r{background:rgba(244,63,94,.14);color:var(--bad)}
+.tag.y{background:rgba(251,191,36,.14);color:var(--solar)}
+
+/* ---------- modal + toast ---------- */
+.back{display:none;position:fixed;inset:0;background:rgba(2,6,16,.82);z-index:900;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(5px)}
+.back.show{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--line2);border-radius:18px;max-width:660px;width:100%;
+  max-height:88vh;overflow:auto;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+.mhead{position:sticky;top:0;background:var(--bg2);border-bottom:1px solid var(--line);padding:16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:540px){.dgrid{grid-template-columns:1fr}}
+.ditem{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+.ditem span{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px;font-weight:800}
+.ditem strong{display:block;margin-top:4px;font-size:14.5px;font-variant-numeric:tabular-nums}
+.note{background:var(--panel2);border-left:3px solid var(--grid);border-radius:9px;padding:11px 13px;font-size:12.5px;line-height:1.6;color:var(--mut)}
+#toasts{position:fixed;right:14px;bottom:14px;z-index:999;display:flex;flex-direction:column;gap:8px;max-width:330px}
+.toast{background:var(--bg2);border:1px solid var(--line2);border-left:3px solid var(--good);border-radius:11px;
+  padding:11px 13px;font-size:12px;box-shadow:var(--shadow);animation:in .25s ease}
+.toast.err{border-left-color:var(--bad)} .toast.warn{border-left-color:var(--warn)}
+@keyframes in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+canvas{cursor:pointer}
+.sec-title{font-size:13.5px;font-weight:800;letter-spacing:.3px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mut)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ HEADER ============ -->
+  <div class="card topbar mb">
+    <div class="brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#3b1d00" stroke-width="2.2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M19.1 4.9l-1.5 1.5M6.4 17.6l-1.5 1.5"/>
+        </svg>
+      </div>
+      <div>
+        <h1 id="hTitle">Solar &amp; Grid Command Center</h1>
+        <div class="t-xs mut" id="hSub" style="margin-top:3px">Connecting…</div>
+      </div>
+    </div>
+    <div class="row">
+      <span class="chip" id="chVer">v4.1.0</span>
+      <span class="chip" id="chPhase"><span class="dot"></span>—</span>
+      <span class="chip ok" id="chLink"><span class="dot"></span>LIVE</span>
+      <span class="clock" id="clock">--:--:--</span>
+    </div>
+    <div class="row">
+      <button class="btn sm" id="btnTheme" onclick="toggleTheme()">◐ Theme</button>
+      <button class="btn sm" onclick="openSettings()">⚙ Settings</button>
+      <button class="btn sm" onclick="exportCsv()">⇩ Export CSV</button>
+      <button class="btn sm" id="btnLink" onclick="connectBackend()">⛓ Connect</button>
+      <button class="btn sm" onclick="openData()">↗ Data Sheet</button>
+    </div>
+  </div>
+
+  <!-- ============ CONTROL STRIP ============ -->
+  <div class="card pad mb">
+    <div class="spread">
+      <div class="row">
+        <div style="min-width:142px">
+          <label>Chart Refresh</label>
+          <select id="selChart" onchange="onChartRate()">
+            <option value="2">Every 2 seconds</option>
+            <option value="3">Every 3 seconds</option>
+            <option value="5" selected>Every 5 seconds</option>
+            <option value="10">Every 10 seconds</option>
+          </select>
+        </div>
+        <div style="min-width:160px">
+          <label>Cloud Sync</label>
+          <select id="selSync" onchange="onSyncRate()">
+            <option value="30">Every 30 seconds</option>
+            <option value="60" selected>Every 1 minute</option>
+            <option value="300">Every 5 minutes</option>
+            <option value="900">Every 15 minutes</option>
+          </select>
+        </div>
+        <div>
+          <label>Next Sync</label>
+          <div class="chip ok" id="chTimer" style="height:36px;padding:0 14px;font-size:12px">--s</div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn on" id="btnLive" onclick="toggleLive()">● Live Feed: ON</button>
+        <button class="btn" id="btnSim" onclick="toggleSim()">◇ Simulation: ON</button>
+        <button class="btn pri" onclick="syncNow()">⇅ Sync Now</button>
+        <button class="btn" onclick="refreshFromCloud()">↻ Reload</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ ENERGY FLOW ============ -->
+  <div class="card flowcard mb">
+    <div class="spread" style="padding:10px 6px 0">
+      <div class="sec-title">Live Energy Flow</div>
+      <div class="legend">
+        <span><i style="background:var(--solar)"></i>Solar</span>
+        <span><i style="background:var(--load)"></i>Home Load</span>
+        <span><i style="background:var(--grid)"></i>Grid</span>
+      </div>
+    </div>
+    <svg id="flow" viewBox="0 0 900 210" preserveAspectRatio="xMidYMid meet"></svg>
+  </div>
+
+  <!-- ============ KPI ============ -->
+  <div class="kgrid mb">
+    <div class="card kpi" style="--acc:var(--solar)" onclick="inspect('solar')">
+      <div class="lab">Solar Generation</div>
+      <div class="val" style="color:var(--solar)" id="kSolar">0 W</div>
+      <div class="sub" id="kSolarSub">Today 0.0000 kWh</div>
+      <div class="bar"><i id="kSolarBar" style="width:0%;background:var(--solar)"></i></div>
+      <div class="hint">Tap for projections →</div>
+    </div>
+    <div class="card kpi" style="--acc:var(--load)" onclick="inspect('load')">
+      <div class="lab">Home Consumption</div>
+      <div class="val" style="color:var(--load)" id="kLoad">0 W</div>
+      <div class="sub" id="kLoadSub">Today 0.0000 kWh</div>
+      <div class="bar"><i id="kLoadBar" style="width:0%;background:var(--load)"></i></div>
+      <div class="hint">Tap for 1h / 24h / 30d →</div>
+    </div>
+    <div class="card kpi" style="--acc:var(--grid)" onclick="inspect('grid')">
+      <div class="lab">Grid Exchange</div>
+      <div class="val" style="color:var(--grid)" id="kGrid">0 W</div>
+      <div class="sub" id="kGridSub">Import 0.0000 · Export 0.0000 kWh</div>
+      <div class="bar"><i id="kGridBar" style="width:0%;background:var(--grid)"></i></div>
+      <div class="hint">Tap for import / export →</div>
+    </div>
+    <div class="card kpi" style="--acc:var(--good)" onclick="inspect('money')">
+      <div class="lab">Today's Savings</div>
+      <div class="val" style="color:var(--good)" id="kMoney">0.00</div>
+      <div class="sub" id="kMoneySub">Net bill 0.00</div>
+      <div class="bar"><i id="kSelfBar" style="width:0%;background:var(--good)"></i></div>
+      <div class="hint">Tap for tariff breakdown →</div>
+    </div>
+  </div>
+
+  <!-- ============ TODAY STRIP ============ -->
+  <div class="card pad mb">
+    <div class="spread" style="margin-bottom:12px">
+      <div class="sec-title">Today — <span id="todayDate" class="mut">--</span></div>
+      <div class="t-xs mut" id="todayMeta">—</div>
+    </div>
+    <div class="sgrid">
+      <div class="stat" onclick="inspect('solar')"><div class="l">Solar Generated</div><div class="v" style="color:var(--solar)" id="sGen">0.0000</div><div class="t-xs mut">kWh</div></div>
+      <div class="stat" onclick="inspect('grid')"><div class="l">Grid Imported</div><div class="v" style="color:var(--load)" id="sImp">0.0000</div><div class="t-xs mut">kWh</div></div>
+      <div class="stat" onclick="inspect('grid')"><div class="l">Solar Exported</div><div class="v" style="color:var(--grid)" id="sExp">0.0000</div><div class="t-xs mut">kWh</div></div>
+      <div class="stat" onclick="inspect('load')"><div class="l">Total Consumed</div><div class="v" id="sCon">0.0000</div><div class="t-xs mut">kWh</div></div>
+      <div class="stat" onclick="inspect('self')"><div class="l">Self Sufficiency</div><div class="v" style="color:var(--good)" id="sSelf">0%</div><div class="t-xs mut">solar share of load</div></div>
+      <div class="stat" onclick="inspect('money')"><div class="l">CO₂ Avoided</div><div class="v" style="color:var(--good)" id="sCo2">0.00</div><div class="t-xs mut">kg</div></div>
+    </div>
+  </div>
+
+  <!-- ============ CHARTS ============ -->
+  <div class="cols mb">
+    <div class="card pad">
+      <div class="spread" style="margin-bottom:10px">
+        <div class="sec-title">Live Power Trend</div>
+        <div class="t-xs mut" id="trendMeta">—</div>
+      </div>
+      <canvas id="cTrend" height="128"></canvas>
+    </div>
+    <div class="card pad">
+      <div class="sec-title" style="margin-bottom:10px">Today's Energy Mix</div>
+      <canvas id="cMix" height="190"></canvas>
+      <div class="t-xs mut" style="margin-top:10px;line-height:1.6" id="mixNote">Waiting for data…</div>
+    </div>
+  </div>
+
+  <div class="card pad mb">
+    <div class="spread" style="margin-bottom:10px">
+      <div class="sec-title">Daily History</div>
+      <div class="row">
+        <button class="btn sm on" id="hb-7"  onclick="setRange(7)">7 Days</button>
+        <button class="btn sm" id="hb-14" onclick="setRange(14)">14 Days</button>
+        <button class="btn sm" id="hb-30" onclick="setRange(30)">30 Days</button>
+        <button class="btn sm" id="hb-0"  onclick="setRange(0)">All</button>
+      </div>
+    </div>
+    <canvas id="cHist" height="110"></canvas>
+  </div>
+
+  <!-- ============ LIFETIME ============ -->
+  <div class="card pad mb">
+    <div class="sec-title" style="margin-bottom:12px">Lifetime Performance</div>
+    <div class="sgrid">
+      <div class="stat" onclick="inspect('life')"><div class="l">Days Logged</div><div class="v" id="lDays">0</div></div>
+      <div class="stat" onclick="inspect('life')"><div class="l">Solar Generated</div><div class="v" style="color:var(--solar)" id="lGen">0</div><div class="t-xs mut">kWh</div></div>
+      <div class="stat" onclick="inspect('life')"><div class="l">Grid Imported</div><div class="v" style="color:var(--load)" id="lImp">0</div><div class="t-xs mut">kWh</div></div>
+      <div class="stat" onclick="inspect('life')"><div class="l">Exported</div><div class="v" style="color:var(--grid)" id="lExp">0</div><div class="t-xs mut">kWh</div></div>
+      <div class="stat" onclick="inspect('money')"><div class="l">Total Savings</div><div class="v" style="color:var(--good)" id="lSave">0</div></div>
+      <div class="stat" onclick="inspect('life')"><div class="l">Specific Yield</div><div class="v" id="lYield">0</div><div class="t-xs mut">kWh / kWp / day</div></div>
+      <div class="stat" onclick="inspect('life')"><div class="l">CO₂ Avoided</div><div class="v" style="color:var(--good)" id="lCo2">0</div><div class="t-xs mut">kg</div></div>
+      <div class="stat" onclick="inspect('plant')"><div class="l">Peak Solar Ever</div><div class="v" style="color:var(--solar)" id="lPeak">0</div><div class="t-xs mut">W</div></div>
+    </div>
+  </div>
+
+  <!-- ============ MANUAL ENTRY ============ -->
+  <div class="card pad mb">
+    <div class="sec-title" style="margin-bottom:12px">Manual Reading — adds into the selected day's single row</div>
+    <div class="entry">
+      <div><label>Date</label><input type="date" id="inDate" /></div>
+      <div><label>Add Import (kWh)</label><input type="number" step="0.0001" id="inImp" placeholder="0.000" /></div>
+      <div><label>Add Export (kWh)</label><input type="number" step="0.0001" id="inExp" placeholder="0.000" /></div>
+      <div><label>Add Solar (kWh)</label><input type="number" step="0.0001" id="inGen" placeholder="0.000" /></div>
+      <div><label>Solar Now (W)</label><input type="number" step="1" id="inSolarW" placeholder="auto" /></div>
+      <div><label>Load Now (W)</label><input type="number" step="1" id="inLoadW" placeholder="auto" /></div>
+      <div><button class="btn go" style="width:100%" onclick="manualSave()">＋ Add &amp; Sync</button></div>
+    </div>
+    <div class="t-xs mut" id="banner" style="margin-top:11px;cursor:pointer" onclick="inspect('system')">Ready.</div>
+  </div>
+
+  <!-- ============ TABLE ============ -->
+  <div class="card pad mb">
+    <div class="spread" style="margin-bottom:10px">
+      <div class="sec-title">Day-by-Day Register</div>
+      <div class="row">
+        <input id="search" placeholder="Search date…" oninput="renderTable()" style="width:170px" />
+        <button class="btn sm" onclick="exportCsv()">⇩ CSV</button>
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr>
+          <th>Date</th><th>Solar kWh</th><th>Import kWh</th><th>Export kWh</th><th>Consumed kWh</th>
+          <th>Self %</th><th>Peak Solar</th><th>Peak Load</th><th>Savings</th><th>Net Bill</th><th>Pulses</th>
+        </tr></thead>
+        <tbody id="tbody"><tr><td colspan="11" class="mut">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="t-xs dim" style="text-align:center;padding:6px 0 18px">
+    PC311_W_TY Solar &amp; Grid Command Center · Build <span id="footVer">4.1.0</span> · <span id="footPlant">—</span>
+  </div>
+</div>
+
+<!-- ============ MODALS ============ -->
+<div class="back" id="mInspect" onclick="if(event.target.id==='mInspect')closeM('mInspect')">
+  <div class="modal">
+    <div class="mhead"><h3 id="iTitle" style="font-size:16px;color:var(--grid)">Inspector</h3>
+      <button class="btn sm" onclick="closeM('mInspect')">Close ✕</button></div>
+    <div style="padding:16px">
+      <div class="dgrid" id="iGrid" style="margin-bottom:12px"></div>
+      <div class="note" id="iNote"></div>
+    </div>
+  </div>
+</div>
+
+<div class="back" id="mSettings" onclick="if(event.target.id==='mSettings')closeM('mSettings')">
+  <div class="modal">
+    <div class="mhead"><h3 style="font-size:16px;color:var(--grid)">System Configuration</h3>
+      <button class="btn sm" onclick="closeM('mSettings')">Close ✕</button></div>
+    <div style="padding:16px">
+      <div class="note" style="margin-bottom:14px">Every value below is read from the configuration sheet. Change it here and it is written back instantly — no code edit needed.</div>
+      <div id="setForm" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:16px">
+        <button class="btn" onclick="closeM('mSettings')">Cancel</button>
+        <button class="btn go" onclick="saveSettings()">Save Configuration</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+/*************************************************************
+ * PC311_W_TY — Solar & Grid Command Center  |  Front end
+ * Build 4.0.0
+ *************************************************************/
+const BUILD = '4.1.0';
+
+const S = {
+  cfg: null,
+  today: null,
+  days: [],
+  totals: null,
+  trend: [],
+  range: 7,
+  liveOn: true,
+  simOn: true,
+  chartSec: 5,
+  syncSec: 60,
+  countdown: 60,
+  lastLoad: 1180,
+  pending: { imp: 0, exp: 0, gen: 0, pulses: 0 },
+  inFlight: { imp: 0, exp: 0, gen: 0, pulses: 0 },
+  sheetUrl: '',
+  online: false,
+  busy: false
+};
+let chTrend, chMix, chHist;
+/* ------------------------------------------------------------
+ *  TRANSPORT
+ *  embedded : running inside the script host, direct calls
+ *  remote   : hosted elsewhere, talks to the deployed web app
+ *  preview  : no backend reachable, demo figures only
+ * ---------------------------------------------------------- */
+const EMBEDDED = (typeof google !== 'undefined' && google.script && google.script.run);
+let API_URL = '';
+let MODE = EMBEDDED ? 'embedded' : 'preview';
+
+function resolveApi() {
+  if (EMBEDDED) return;
+  let u = '';
+  try {
+    const q = new URLSearchParams(location.search);
+    u = q.get('api') || q.get('backend') || '';
+    if (u) localStorage.setItem('pc311_api', u);
+    if (!u) u = localStorage.getItem('pc311_api') || '';
+  } catch (e) {}
+  API_URL = u;
+  MODE = u ? 'remote' : 'preview';
+}
+
+function connectBackend() {
+  if (EMBEDDED) { toast('Already running on the live backend.'); return; }
+  const cu = API_URL || '';
+  const u = prompt('Paste the deployed web app address (it ends with /exec):', cu);
+  if (u === null) return;
+  const v = String(u).trim();
+  if (!v) {
+    try { localStorage.removeItem('pc311_api'); } catch (e) {}
+    API_URL = ''; MODE = 'preview'; setLink(false);
+    toast('Disconnected. Showing demo figures only.', 'warn');
+    return;
+  }
+  if (!/\/exec\s*$/.test(v)) { toast('That address should end with /exec.', 'err'); return; }
+  try { localStorage.setItem('pc311_api', v); } catch (e) {}
+  API_URL = v; MODE = 'remote';
+  toast('Connecting…');
+  refreshFromCloud(true);
+}
+
+/* JSONP call — works from any site without extra permissions */
+function callApi(params, ok, fail) {
+  if (!API_URL) { fail && fail(new Error('No backend address set')); return; }
+  const cb = 'pc311cb_' + Math.random().toString(36).slice(2, 10);
+  const el = document.createElement('script');
+  let done = false;
+  const cleanup = function () { try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (el.parentNode) el.parentNode.removeChild(el); };
+  window[cb] = function (d) { done = true; cleanup(); ok && ok(d); };
+  el.onerror = function () { if (!done) { cleanup(); fail && fail(new Error('Could not reach the backend')); } };
+  const q = Object.keys(params).map(function (k) { return k + '=' + encodeURIComponent(params[k]); }).join('&');
+  el.src = API_URL + (API_URL.indexOf('?') > -1 ? '&' : '?') + q + '&callback=' + cb;
+  document.body.appendChild(el);
+  setTimeout(function () { if (!done) { cleanup(); fail && fail(new Error('The backend did not answer in time')); } }, 25000);
+}
+
+/* one call shape for both transports */
+function srvState(ok, fail) {
+  if (EMBEDDED) return google.script.run.withSuccessHandler(ok).withFailureHandler(fail).getCompleteDashboardState();
+  callApi({ api: 'state' }, ok, fail);
+}
+function srvSave(payload, ok, fail) {
+  if (EMBEDDED) return google.script.run.withSuccessHandler(ok).withFailureHandler(fail).saveReadingFromUI(payload);
+  callApi({ api: 'save', payload: JSON.stringify(payload) }, ok, fail);
+}
+function srvConfig(changes, ok, fail) {
+  if (EMBEDDED) return google.script.run.withSuccessHandler(ok).withFailureHandler(fail).saveConfigFromUI(changes);
+  callApi({ api: 'config', payload: JSON.stringify(changes) }, ok, fail);
+}
+function hasBackend() { return MODE === 'embedded' || MODE === 'remote'; }
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const n4 = v => Number(v || 0).toFixed(4);
+const n2 = v => Number(v || 0).toFixed(2);
+const cur = v => (S.cfg ? S.cfg.currency : '') + Number(v || 0).toFixed(2);
+const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function toast(msg, kind) {
+  const d = document.createElement('div');
+  d.className = 'toast' + (kind ? ' ' + kind : '');
+  d.textContent = msg;
+  $('toasts').appendChild(d);
+  setTimeout(() => { d.style.opacity = '0'; d.style.transform = 'translateX(24px)'; d.style.transition = '.3s'; }, 3200);
+  setTimeout(() => d.remove(), 3600);
+}
+function closeM(id) { $(id).classList.remove('show'); }
+function openData() { if (S.sheetUrl) window.open(S.sheetUrl, '_blank'); else toast('Data sheet link not available yet.', 'warn'); }
+
+function toggleTheme() {
+  const cu = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', cu);
+  try { localStorage.setItem('pc311_theme', cu); } catch (e) {}
+  restyleCharts();
+  drawFlow();
+}
+
+/* ---------- daylight ---------- */
+function isDay() {
+  if (!S.cfg) return true;
+  const h = new Date().getHours();
+  return h >= S.cfg.dayStart && h < S.cfg.dayEnd;
+}
+
+/* ============================================================
+ *  BOOT
+ * ========================================================== */
+window.addEventListener('DOMContentLoaded', () => {
+  try {
+    const t = localStorage.getItem('pc311_theme');
+    if (t) document.documentElement.setAttribute('data-theme', t);
+  } catch (e) {}
+
+  const d = new Date();
+  $('inDate').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  $('chVer').textContent = 'v' + BUILD;
+  $('footVer').textContent = BUILD;
+
+  buildCharts();
+  drawFlow();
+  tickClock();
+  setInterval(tickClock, 1000);
+  setInterval(secondTick, 1000);
+
+  resolveApi();
+  if (EMBEDDED) $('btnLink').style.display = 'none';
+  if (hasBackend()) refreshFromCloud(true);
+  else {
+    applyFallbackConfig();
+    setLink(false);
+    toast('Demo figures only — tap Connect and paste your web app address.', 'warn');
+    localPulse();
+  }
+});
+
+function applyFallbackConfig() {
+  S.cfg = { version: BUILD, deviceId: 'PC311_W_TY', plantName: 'Rooftop Plant', consumerNo: '', applicationNo: '',
+    location: '', utility: '', capacityKwp: 3, importRate: 6.5, exportRate: 6.5, currency: '₹', currencyCode: 'INR',
+    subsidy: 0, dayStart: 6, dayEnd: 18, chartRefreshSec: 5, cloudSyncSec: 60, baseSolarW: 1450, baseLoadW: 1180,
+    co2Factor: 0.82, historyDays: 30, raw: {} };
+  S.totals = { days: 0, importKwh: 0, exportKwh: 0, solarKwh: 0, consumptionKwh: 0, selfUseKwh: 0, savings: 0,
+    co2Kg: 0, pulses: 0, peakSolarW: 0, peakLoadW: 0, netBill: 0, selfSufficiency: 0, solarOffset: 0, specificYield: 0, subsidyPayback: 0 };
+  paintStatic();
+}
+
+function tickClock() {
+  $('clock').textContent = new Date().toTimeString().slice(0, 8);
+  const ph = $('chPhase');
+  if (isDay()) { ph.className = 'chip sun'; ph.innerHTML = '<span class="dot"></span>DAYLIGHT'; }
+  else { ph.className = 'chip moon'; ph.innerHTML = '<span class="dot"></span>NIGHT · SOLAR 0 W'; }
+}
+
+/* ============================================================
+ *  CLOUD
+ * ========================================================== */
+function refreshFromCloud(first) {
+  if (!hasBackend()) { toast('Not connected yet — tap Connect first.', 'warn'); return; }
+  srvState(st => {
+      if (!st || st.ok === false) {
+        S.online = false; setLink(false);
+        toast('Backend replied with an error: ' + ((st && st.error) || 'unknown'), 'err');
+        return;
+      }
+      S.online = true;
+      setLink(true);
+      S.cfg = st.config;
+      S.sheetUrl = st.sheetUrl || '';
+      S.days = st.days || [];
+      S.today = st.today;
+      S.totals = st.totals;
+      if (st.liveBuffer && st.liveBuffer.length && !S.trend.length) {
+        S.trend = st.liveBuffer.map(p => ({ time: p.time, solarW: p.solarW, loadW: p.loadW, voltage: p.voltage, delta: 0 }));
+      }
+      if (first) {
+        S.chartSec = S.cfg.chartRefreshSec; S.syncSec = S.cfg.cloudSyncSec; S.countdown = S.syncSec;
+        setSel('selChart', S.chartSec); setSel('selSync', S.syncSec);
+        S.lastLoad = S.cfg.baseLoadW;
+      }
+      paintStatic();
+      paintAll();
+      if (first) { localPulse(); toast('Connected · ' + S.days.length + ' day(s) of history loaded.'); }
+    },
+    err => {
+      S.online = false; setLink(false);
+      toast('Could not reach the data sheet: ' + (err && err.message ? err.message : err), 'err');
+    });
+}
+
+function setLink(ok) {
+  const c = $('chLink');
+  c.className = 'chip ' + (ok ? 'ok' : 'off');
+  c.innerHTML = '<span class="dot"></span>' + (ok ? 'LIVE' : 'OFFLINE');
+}
+function setSel(id, v) {
+  const el = $(id);
+  for (let i = 0; i < el.options.length; i++) if (Number(el.options[i].value) === Number(v)) { el.selectedIndex = i; return; }
+}
+
+function paintStatic() {
+  if (!S.cfg) return;
+  $('hTitle').textContent = S.cfg.plantName + ' — Command Center';
+  const bits = [S.cfg.deviceId];
+  if (S.cfg.consumerNo) bits.push('Consumer ' + S.cfg.consumerNo);
+  if (S.cfg.utility) bits.push(S.cfg.utility);
+  if (S.cfg.capacityKwp) bits.push(S.cfg.capacityKwp + ' kWp');
+  $('hSub').textContent = bits.join(' · ');
+  $('footPlant').textContent = (S.cfg.location || '') + (S.cfg.location ? ' · ' : '') + S.cfg.capacityKwp + ' kWp';
+}
+
+/* ============================================================
+ *  PULSE ENGINE
+ *  chart ticks locally, cloud sync batches the energy deltas
+ * ========================================================== */
+function secondTick() {
+  if (!S.liveOn) { $('chTimer').textContent = 'PAUSED'; return; }
+  S.countdown -= 1;
+  if (S.countdown <= 0) { S.countdown = S.syncSec; pushToCloud(); }
+  $('chTimer').textContent = S.countdown + 's';
+}
+
+let chartTimer = null;
+function startChartTimer() {
+  if (chartTimer) clearInterval(chartTimer);
+  chartTimer = setInterval(() => { if (S.liveOn) localPulse(); }, S.chartSec * 1000);
+}
+function onChartRate() { S.chartSec = Number($('selChart').value); startChartTimer(); toast('Chart refresh set to ' + S.chartSec + 's.'); }
+function onSyncRate() { S.syncSec = Number($('selSync').value); S.countdown = S.syncSec; toast('Cloud sync set to every ' + S.syncSec + 's.'); }
+function toggleLive() {
+  S.liveOn = !S.liveOn;
+  $('btnLive').textContent = (S.liveOn ? '● Live Feed: ON' : '○ Live Feed: OFF');
+  $('btnLive').className = 'btn' + (S.liveOn ? ' on' : '');
+  if (S.liveOn) S.countdown = S.syncSec;
+}
+function toggleSim() {
+  S.simOn = !S.simOn;
+  $('btnSim').textContent = (S.simOn ? '◇ Simulation: ON' : '◆ Device Data Only');
+  $('btnSim').className = 'btn' + (S.simOn ? '' : ' on');
+  toast(S.simOn ? 'Simulated variation is feeding the graph.' : 'Only real device readings will be used.');
+}
+
+/* one local sample — moves the graph and banks the energy delta */
+function localPulse() {
+  if (!S.cfg) return;
+  const day = isDay();
+  const manS = $('inSolarW').value, manL = $('inLoadW').value;
+
+  let solarW = 0;
+  if (day) {
+    const base = manS !== '' ? Number(manS) : S.cfg.baseSolarW;
+    solarW = Math.max(0, Math.round(base + (S.simOn ? (Math.random() * 140 - 70) : 0)));
+  }
+  const baseL = manL !== '' ? Number(manL) : S.cfg.baseLoadW;
+  const loadW = Math.max(50, Math.round(baseL + (S.simOn ? (Math.random() * 160 - 80) : 0)));
+  const delta = loadW - S.lastLoad;
+  S.lastLoad = loadW;
+
+  const volt = Number((229.5 + Math.random() * 4.2).toFixed(1));
+  const hours = S.chartSec / 3600;
+  const selfUseW = Math.min(solarW, loadW);
+  const gridW = loadW - solarW;
+
+  S.pending.gen += (solarW * hours) / 1000;
+  S.pending.imp += (Math.max(0, gridW) * hours) / 1000;
+  S.pending.exp += (Math.max(0, -gridW) * hours) / 1000;
+  S.pending.pulses += 1;
+
+  S.trend.push({ time: new Date().toTimeString().slice(0, 8), solarW, loadW, voltage: volt, delta,
+                 current: Number((loadW / volt).toFixed(2)), selfUseW });
+  if (S.trend.length > 120) S.trend.shift();
+
+  paintAll(true);
+}
+
+/* flush the banked deltas into the sheet */
+function pushToCloud(manual) {
+  if (!hasBackend()) { $('banner').textContent = 'Demo figures · ' + new Date().toTimeString().slice(0, 8) + ' — tap Connect to store readings.'; return; }
+  if (S.busy) return;
+  const last = S.trend.length ? S.trend[S.trend.length - 1] : { solarW: 0, loadW: 0, voltage: 231.5, current: 0 };
+  const p = S.pending;
+  const payload = {
+    custom_date: $('inDate').value,
+    device_id: S.cfg.deviceId,
+    solar_power: last.solarW,
+    consumption_power: last.loadW,
+    voltage: last.voltage,
+    current: last.current,
+    power_factor: 0.99,
+    forward_energy: Number(p.imp.toFixed(4)),
+    reverse_energy: Number(p.exp.toFixed(4)),
+    solar_kwh: Number(p.gen.toFixed(4)),
+    pulses: Math.max(1, p.pulses),
+    sync_mode: manual ? 'Manual Entry' : (S.simOn ? 'Simulated Pulse (' + S.syncSec + 's)' : 'Device Pulse (' + S.syncSec + 's)')
+  };
+  S.inFlight = { imp: p.imp, exp: p.exp, gen: p.gen, pulses: p.pulses };
+  S.pending = { imp: 0, exp: 0, gen: 0, pulses: 0 };
+  S.busy = true;
+
+  srvSave(payload, res => {
+      if (!res || res.status !== 'success') {
+        S.busy = false; S.online = false; setLink(false);
+        S.pending.imp += payload.forward_energy; S.pending.exp += payload.reverse_energy;
+        S.pending.gen += payload.solar_kwh; S.pending.pulses += payload.pulses;
+        S.inFlight = { imp: 0, exp: 0, gen: 0, pulses: 0 };
+        toast('Reading was not stored: ' + ((res && res.error) || 'unknown error'), 'err');
+        return;
+      }
+      S.busy = false; S.online = true; setLink(true);
+      S.inFlight = { imp: 0, exp: 0, gen: 0, pulses: 0 };
+      $('banner').innerHTML = 'Row ' + res.row + ' updated at <b>' + res.time + '</b> · Solar ' + n4(res.solarKwh) +
+        ' kWh · Import ' + n4(res.importKwh) + ' kWh · Export ' + n4(res.exportKwh) + ' kWh — tap for system details';
+      refreshFromCloud(false);
+    },
+    err => {
+      S.busy = false; S.online = false; setLink(false);
+      S.pending.imp += payload.forward_energy; S.pending.exp += payload.reverse_energy;
+      S.pending.gen += payload.solar_kwh; S.pending.pulses += payload.pulses;
+      S.inFlight = { imp: 0, exp: 0, gen: 0, pulses: 0 };
+      toast('Sync failed, readings kept for the next attempt.', 'err');
+    });
+}
+function syncNow() { S.countdown = S.syncSec; pushToCloud(false); toast('Sending readings to the data sheet…'); }
+
+function manualSave() {
+  const imp = Number($('inImp').value || 0);
+  const exp = Number($('inExp').value || 0);
+  const gen = Number($('inGen').value || 0);
+  if (!imp && !exp && !gen) { toast('Enter at least one energy value first.', 'warn'); return; }
+  S.pending.imp += imp; S.pending.exp += exp; S.pending.gen += gen; S.pending.pulses += 1;
+  $('inImp').value = ''; $('inExp').value = ''; $('inGen').value = '';
+  pushToCloud(true);
+  toast('Manual reading queued and sent.');
+}
+
+/* ============================================================
+ *  PAINT
+ * ========================================================== */
+function todayVals() {
+  const t = S.today || {};
+  const p = S.pending, f = S.inFlight;
+  return {
+    gen: (t.solarKwh || 0) + p.gen + f.gen,
+    imp: (t.importKwh || 0) + p.imp + f.imp,
+    exp: (t.exportKwh || 0) + p.exp + f.exp,
+    date: t.date || $('inDate').value,
+    pulses: (t.pulses || 0) + p.pulses + f.pulses,
+    peakS: t.peakSolarW || 0,
+    peakL: t.peakLoadW || 0
+  };
+}
+
+function paintAll(light) {
+  if (!S.cfg) return;
+  const last = S.trend.length ? S.trend[S.trend.length - 1] : { solarW: 0, loadW: 0, voltage: 231.5, delta: 0 };
+  const t = todayVals();
+  const con = Math.max(0, t.imp + t.gen - t.exp);
+  const selfUse = Math.max(0, t.gen - t.exp);
+  const selfPct = con > 0 ? clamp(Math.round((selfUse / con) * 100), 0, 100) : 0;
+  const savings = selfUse * S.cfg.importRate + t.exp * S.cfg.exportRate;
+  const netBill = t.imp * S.cfg.importRate - t.exp * S.cfg.exportRate;
+  const gridW = last.loadW - last.solarW;
+  const capW = Math.max(1, S.cfg.capacityKwp * 1000);
+
+  $('kSolar').textContent = last.solarW.toLocaleString() + ' W';
+  $('kSolarSub').textContent = 'Today ' + n4(t.gen) + ' kWh · peak ' + Math.max(t.peakS, last.solarW).toLocaleString() + ' W';
+  $('kSolarBar').style.width = clamp((last.solarW / capW) * 100, 0, 100) + '%';
+
+  $('kLoad').textContent = last.loadW.toLocaleString() + ' W';
+  $('kLoadSub').textContent = 'Today ' + n4(con) + ' kWh · ' + (last.delta >= 0 ? '+' : '') + last.delta + ' W change';
+  $('kLoadBar').style.width = clamp((last.loadW / capW) * 100, 0, 100) + '%';
+
+  $('kGrid').textContent = (gridW >= 0 ? '+' : '') + gridW.toLocaleString() + ' W';
+  $('kGrid').style.color = gridW >= 0 ? css('--load') : css('--good');
+  $('kGridSub').textContent = (gridW >= 0 ? 'Importing' : 'Exporting') + ' · In ' + n4(t.imp) + ' / Out ' + n4(t.exp) + ' kWh';
+  $('kGridBar').style.width = clamp((Math.abs(gridW) / capW) * 100, 0, 100) + '%';
+
+  $('kMoney').textContent = cur(savings);
+  $('kMoneySub').textContent = 'Net bill ' + cur(netBill) + ' · ' + selfPct + '% self powered';
+  $('kSelfBar').style.width = selfPct + '%';
+
+  $('todayDate').textContent = t.date || '--';
+  $('todayMeta').textContent = t.pulses.toLocaleString() + ' readings · ' + last.voltage + ' V · tariff ' +
+    S.cfg.currency + S.cfg.importRate.toFixed(2) + '/kWh';
+  $('sGen').textContent = n4(t.gen);
+  $('sImp').textContent = n4(t.imp);
+  $('sExp').textContent = n4(t.exp);
+  $('sCon').textContent = n4(con);
+  $('sSelf').textContent = selfPct + '%';
+  $('sCo2').textContent = n2(t.gen * S.cfg.co2Factor);
+
+  if (S.totals) {
+    $('lDays').textContent = S.totals.days;
+    $('lGen').textContent = n2(S.totals.solarKwh);
+    $('lImp').textContent = n2(S.totals.importKwh);
+    $('lExp').textContent = n2(S.totals.exportKwh);
+    $('lSave').textContent = cur(S.totals.savings);
+    $('lYield').textContent = n2(S.totals.specificYield);
+    $('lCo2').textContent = n2(S.totals.co2Kg);
+    $('lPeak').textContent = Math.max(S.totals.peakSolarW, last.solarW).toLocaleString();
+  }
+
+  drawFlow(last.solarW, last.loadW);
+  paintTrend();
+  paintMix(t.gen, t.imp, t.exp, selfUse);
+  if (!light) { paintHist(); renderTable(); }
+}
+
+/* ---------- animated flow ---------- */
+function drawFlow(solarW, loadW) {
+  solarW = solarW || 0; loadW = loadW || 0;
+  const selfUse = Math.min(solarW, loadW);
+  const grid = loadW - solarW;
+  const importing = grid > 0;
+  const cS = css('--solar'), cL = css('--load'), cG = css('--grid'), cOK = css('--good');
+  const mut = css('--mut'), txt = css('--txt'), nodeF = css('--panel2'), nodeS = css('--line2');
+  const gridCol = importing ? cL : cOK;
+
+  const node = (x, y, w, h, col, icon, label, val, vcol) => `
+    <g>
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="${nodeF}" stroke="${nodeS}" stroke-width="1.5"/>
+      <rect x="${x}" y="${y}" width="${w}" height="4" rx="2" fill="${col}"/>
+      <text x="${x + w / 2}" y="${y + 36}" text-anchor="middle" font-size="24">${icon}</text>
+      <text x="${x + w / 2}" y="${y + 60}" text-anchor="middle" class="fl-label" fill="${mut}">${label}</text>
+      <text x="${x + w / 2}" y="${y + 88}" text-anchor="middle" class="fl-val" fill="${vcol || txt}">${val}</text>
+    </g>`;
+
+  const pipe = (x1, x2, y, col, active, speed, label) => {
+    const mid = (x1 + x2) / 2;
+    let dots = '';
+    if (active) {
+      for (let i = 0; i < 4; i++) {
+        dots += `<circle r="4.5" fill="${col}">
+          <animateMotion dur="${speed}s" repeatCount="indefinite" begin="${(i * speed / 4).toFixed(2)}s"
+            path="M ${x1} ${y} L ${x2} ${y}"/>
+          <animate attributeName="opacity" values="0;1;1;0" dur="${speed}s" repeatCount="indefinite" begin="${(i * speed / 4).toFixed(2)}s"/>
+        </circle>`;
+      }
+    }
+    return `<g>
+      <line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${nodeS}" stroke-width="7" stroke-linecap="round"/>
+      <line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${col}" stroke-width="2.5" stroke-linecap="round" opacity="${active ? .95 : .22}" stroke-dasharray="${active ? '0' : '6 7'}"/>
+      ${dots}
+      <text x="${mid}" y="${y - 14}" text-anchor="middle" font-size="11" font-weight="700" fill="${active ? col : mut}">${label}</text>
+    </g>`;
+  };
+
+  const sp = w => clamp(3.2 - (w / 2600) * 2.1, 0.9, 3.2);
+
+  $('flow').innerHTML =
+    node(40, 55, 190, 110, cS, '☀️', 'SOLAR ARRAY', solarW.toLocaleString() + ' W', cS) +
+    node(355, 55, 190, 110, cL, '🏠', 'HOME LOAD', loadW.toLocaleString() + ' W', cL) +
+    node(670, 55, 190, 110, gridCol, '🔌', 'GRID', (grid >= 0 ? '+' : '') + grid.toLocaleString() + ' W', gridCol) +
+    pipe(230, 355, 110, cS, selfUse > 0, sp(selfUse), selfUse > 0 ? selfUse.toLocaleString() + ' W to home' : 'no solar') +
+    (importing
+      ? pipe(670, 545, 110, cL, grid > 0, sp(grid), grid.toLocaleString() + ' W from grid')
+      : pipe(545, 670, 110, cOK, grid < 0, sp(-grid), Math.abs(grid).toLocaleString() + ' W exported'));
+}
+
+/* ---------- charts ---------- */
+function gridColor() { return document.documentElement.getAttribute('data-theme') === 'light' ? 'rgba(15,23,42,.08)' : 'rgba(148,163,184,.12)'; }
+function baseOpts(extra) {
+  const tick = css('--mut');
+  return Object.assign({
+    responsive: true, maintainAspectRatio: true, animation: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { labels: { color: tick, boxWidth: 10, boxHeight: 10, font: { size: 11 } } },
+      tooltip: { backgroundColor: 'rgba(2,6,16,.94)', borderColor: 'rgba(56,189,248,.4)', borderWidth: 1, padding: 10 }
+    },
+    scales: {
+      x: { ticks: { color: tick, maxTicksLimit: 8, font: { size: 10 } }, grid: { color: gridColor() } },
+      y: { beginAtZero: true, ticks: { color: tick, font: { size: 10 } }, grid: { color: gridColor() } }
+    }
+  }, extra || {});
+}
+
+function buildCharts() {
+  chTrend = new Chart($('cTrend'), {
+    type: 'line',
+    data: { labels: [], datasets: [
+      { label: 'Solar (W)', data: [], borderColor: '#fbbf24', backgroundColor: 'rgba(251,191,36,.16)', fill: true, tension: .35, pointRadius: 0, borderWidth: 2 },
+      { label: 'Home Load (W)', data: [], borderColor: '#fb7185', backgroundColor: 'rgba(251,113,133,.14)', fill: true, tension: .35, pointRadius: 0, borderWidth: 2 }
+    ]},
+    options: baseOpts({ onClick: (e, el) => { if (el.length) inspectPoint(S.trend.slice(-60)[el[0].index]); } })
+  });
+
+  chMix = new Chart($('cMix'), {
+    type: 'doughnut',
+    data: { labels: ['Solar used at home', 'Exported to grid', 'Imported from grid'],
+      datasets: [{ data: [0, 0, 1], backgroundColor: ['#fbbf24', '#38bdf8', '#fb7185'], borderWidth: 0, hoverOffset: 8 }] },
+    options: { responsive: true, maintainAspectRatio: true, animation: false, cutout: '62%',
+      plugins: { legend: { position: 'bottom', labels: { color: css('--mut'), boxWidth: 10, padding: 12, font: { size: 11 } } } },
+      onClick: (e, el) => { if (el.length) inspect(['solar', 'grid', 'grid'][el[0].index]); } }
+  });
+
+  chHist = new Chart($('cHist'), {
+    type: 'bar',
+    data: { labels: [], datasets: [
+      { label: 'Solar Generated', data: [], backgroundColor: '#fbbf24', borderRadius: 5, stack: 'a' },
+      { label: 'Grid Imported', data: [], backgroundColor: '#fb7185', borderRadius: 5, stack: 'b' },
+      { label: 'Exported', data: [], backgroundColor: '#38bdf8', borderRadius: 5, stack: 'c' }
+    ]},
+    options: baseOpts({ onClick: (e, el) => { if (el.length) { const d = histSlice()[el[0].index]; if (d) inspectDay(d); } } })
+  });
+  startChartTimer();
+}
+
+function restyleCharts() {
+  [chTrend, chHist].forEach(c => {
+    if (!c) return;
+    c.options.scales.x.ticks.color = css('--mut');
+    c.options.scales.y.ticks.color = css('--mut');
+    c.options.scales.x.grid.color = gridColor();
+    c.options.scales.y.grid.color = gridColor();
+    c.options.plugins.legend.labels.color = css('--mut');
+    c.update();
+  });
+  if (chMix) { chMix.options.plugins.legend.labels.color = css('--mut'); chMix.update(); }
+}
+
+function paintTrend() {
+  const sl = S.trend.slice(-60);
+  chTrend.data.labels = sl.map(p => p.time);
+  chTrend.data.datasets[0].data = sl.map(p => p.solarW);
+  chTrend.data.datasets[1].data = sl.map(p => p.loadW);
+  chTrend.update('none');
+  if (sl.length) {
+    const sMax = Math.max.apply(null, sl.map(p => p.solarW));
+    const lMax = Math.max.apply(null, sl.map(p => p.loadW));
+    $('trendMeta').textContent = sl.length + ' samples · peak solar ' + sMax.toLocaleString() + ' W · peak load ' + lMax.toLocaleString() + ' W';
+  }
+}
+
+function paintMix(gen, imp, exp, selfUse) {
+  const data = [selfUse, exp, imp];
+  const tot = data.reduce((a, b) => a + b, 0);
+  chMix.data.datasets[0].data = tot > 0 ? data : [0, 0, 1];
+  chMix.update('none');
+  $('mixNote').textContent = tot > 0
+    ? 'Of ' + n4(gen + imp) + ' kWh handled today, ' + n4(selfUse) + ' kWh of solar was used directly at home, ' +
+      n4(exp) + ' kWh went to the grid and ' + n4(imp) + ' kWh was drawn from it.'
+    : 'No energy recorded for this day yet.';
+}
+
+function histSlice() { return S.range ? S.days.slice(-S.range) : S.days; }
+function setRange(r) {
+  S.range = r;
+  [7, 14, 30, 0].forEach(k => { const b = $('hb-' + k); if (b) b.className = 'btn sm' + (k === r ? ' on' : ''); });
+  paintHist();
+}
+function paintHist() {
+  const d = histSlice();
+  chHist.data.labels = d.map(x => x.date.slice(5));
+  chHist.data.datasets[0].data = d.map(x => x.solarKwh);
+  chHist.data.datasets[1].data = d.map(x => x.importKwh);
+  chHist.data.datasets[2].data = d.map(x => x.exportKwh);
+  chHist.update('none');
+}
+
+/* ---------- table ---------- */
+function renderTable() {
+  const q = ($('search').value || '').trim().toLowerCase();
+  const rows = S.days.filter(d => !q || d.date.toLowerCase().includes(q)).slice().reverse();
+  const tb = $('tbody');
+  if (!rows.length) { tb.innerHTML = '<tr><td colspan="11" class="mut">No matching days.</td></tr>'; return; }
+  tb.innerHTML = rows.map(d => {
+    const tag = d.selfSufficiency >= 70 ? 'g' : (d.selfSufficiency >= 35 ? 'y' : 'r');
+    return '<tr onclick="inspectDayByDate(\'' + d.date + '\')">' +
+      '<td><b>' + d.date + '</b></td>' +
+      '<td style="color:var(--solar)">' + n4(d.solarKwh) + '</td>' +
+      '<td style="color:var(--load)">' + n4(d.importKwh) + '</td>' +
+      '<td style="color:var(--grid)">' + n4(d.exportKwh) + '</td>' +
+      '<td>' + n4(d.consumptionKwh) + '</td>' +
+      '<td><span class="tag ' + tag + '">' + d.selfSufficiency + '%</span></td>' +
+      '<td>' + d.peakSolarW.toLocaleString() + ' W</td>' +
+      '<td>' + d.peakLoadW.toLocaleString() + ' W</td>' +
+      '<td style="color:var(--good)">' + cur(d.savings) + '</td>' +
+      '<td>' + cur(d.netBill) + '</td>' +
+      '<td class="mut">' + d.pulses.toLocaleString() + '</td></tr>';
+  }).join('');
+}
+
+function exportCsv() {
+  if (!S.days.length) { toast('Nothing to export yet.', 'warn'); return; }
+  const head = ['Date','Solar kWh','Import kWh','Export kWh','Consumption kWh','Self Used kWh','Self Sufficiency %',
+    'Solar Offset %','Peak Solar W','Peak Load W','Import Cost','Export Credit','Net Bill','Savings','CO2 kg','Pulses'];
+  const lines = [head.join(',')].concat(S.days.map(d => [d.date, d.solarKwh, d.importKwh, d.exportKwh, d.consumptionKwh,
+    d.selfUseKwh, d.selfSufficiency, d.solarOffset, d.peakSolarW, d.peakLoadW, d.importCost, d.exportCredit,
+    d.netBill, d.savings, d.co2Kg, d.pulses].join(',')));
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (S.cfg ? S.cfg.deviceId : 'solar') + '_history_' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.click();
+  toast('CSV exported.');
+}
+
+/* ============================================================
+ *  INSPECTOR
+ * ========================================================== */
+function showModal(title, items, note) {
+  $('iTitle').textContent = title;
+  $('iGrid').innerHTML = items.map(i =>
+    '<div class="ditem"><span>' + i.l + '</span><strong' + (i.c ? ' style="color:' + i.c + '"' : '') + '>' + i.v + '</strong></div>').join('');
+  $('iNote').textContent = note;
+  $('mInspect').classList.add('show');
+}
+function proj(watts, rate) {
+  const h = watts / 1000;
+  return [
+    { l: 'Next 1 hour', v: h.toFixed(3) + ' kWh · ' + cur(h * rate) },
+    { l: 'Next 24 hours', v: (h * 24).toFixed(2) + ' kWh · ' + cur(h * 24 * rate) },
+    { l: 'Next 30 days', v: (h * 720).toFixed(1) + ' kWh · ' + cur(h * 720 * rate) }
+  ];
+}
+
+function inspect(kind) {
+  if (!S.cfg) return;
+  const last = S.trend.length ? S.trend[S.trend.length - 1] : { solarW: 0, loadW: 0, voltage: 231.5, current: 0, delta: 0 };
+  const t = todayVals();
+  const con = Math.max(0, t.imp + t.gen - t.exp);
+  const selfUse = Math.max(0, t.gen - t.exp);
+  const selfPct = con > 0 ? Math.round((selfUse / con) * 100) : 0;
+  const T = S.totals || {};
+
+  if (kind === 'solar') {
+    const capW = S.cfg.capacityKwp * 1000;
+    showModal('Solar Generation', [
+      { l: 'Live output', v: last.solarW.toLocaleString() + ' W', c: css('--solar') },
+      { l: 'Array utilisation', v: capW ? Math.round((last.solarW / capW) * 100) + '% of ' + S.cfg.capacityKwp + ' kWp' : '—' },
+      { l: 'Generated today', v: n4(t.gen) + ' kWh', c: css('--solar') },
+      { l: 'Used directly at home', v: n4(selfUse) + ' kWh' },
+      { l: 'Lifetime generation', v: n2(T.solarKwh) + ' kWh' },
+      { l: 'Specific yield', v: n2(T.specificYield) + ' kWh/kWp/day' }
+    ].concat(proj(last.solarW, S.cfg.importRate)),
+      'Solar is held at 0 W between ' + S.cfg.dayEnd + ':00 and ' + S.cfg.dayStart + ':00, so night readings never inflate generation. Projections assume the present output continues.');
+  } else if (kind === 'load') {
+    showModal('Home Consumption', [
+      { l: 'Live load', v: last.loadW.toLocaleString() + ' W', c: css('--load') },
+      { l: 'Change since last sample', v: (last.delta >= 0 ? '+' : '') + last.delta + ' W' },
+      { l: 'Voltage / current', v: last.voltage + ' V · ' + (last.current || 0) + ' A' },
+      { l: 'Consumed today', v: n4(con) + ' kWh' },
+      { l: 'Peak load today', v: Math.max(t.peakL, last.loadW).toLocaleString() + ' W' },
+      { l: 'Lifetime consumption', v: n2(T.consumptionKwh) + ' kWh' }
+    ].concat(proj(last.loadW, S.cfg.importRate)),
+      'Consumption is derived as grid import plus solar used at home. At ' + last.loadW.toLocaleString() +
+      ' W the house would draw about ' + (last.loadW / 1000).toFixed(3) + ' kWh every hour.');
+  } else if (kind === 'grid') {
+    const g = last.loadW - last.solarW;
+    showModal('Grid Exchange', [
+      { l: 'Direction now', v: g >= 0 ? 'Importing ' + g.toLocaleString() + ' W' : 'Exporting ' + Math.abs(g).toLocaleString() + ' W', c: g >= 0 ? css('--load') : css('--good') },
+      { l: 'Imported today', v: n4(t.imp) + ' kWh', c: css('--load') },
+      { l: 'Exported today', v: n4(t.exp) + ' kWh', c: css('--grid') },
+      { l: 'Net today', v: n4(t.imp - t.exp) + ' kWh' },
+      { l: 'Import cost today', v: cur(t.imp * S.cfg.importRate) },
+      { l: 'Export credit today', v: cur(t.exp * S.cfg.exportRate), c: css('--good') },
+      { l: 'Lifetime imported', v: n2(T.importKwh) + ' kWh' },
+      { l: 'Lifetime exported', v: n2(T.exportKwh) + ' kWh' }
+    ], 'A positive grid figure means the house is drawing from the network; a negative figure means surplus solar is being sent back for credit under the net metering arrangement.');
+  } else if (kind === 'money') {
+    const sav = selfUse * S.cfg.importRate + t.exp * S.cfg.exportRate;
+    showModal('Tariff, Savings & Payback', [
+      { l: 'Import tariff', v: cur(S.cfg.importRate) + ' / kWh' },
+      { l: 'Export credit', v: cur(S.cfg.exportRate) + ' / kWh' },
+      { l: 'Saved today', v: cur(sav), c: css('--good') },
+      { l: 'Net bill today', v: cur(t.imp * S.cfg.importRate - t.exp * S.cfg.exportRate) },
+      { l: 'Lifetime savings', v: cur(T.savings), c: css('--good') },
+      { l: 'Average per day', v: T.days ? cur(T.savings / T.days) : cur(0) },
+      { l: 'Subsidy received', v: cur(S.cfg.subsidy) },
+      { l: 'Days to recover subsidy', v: T.subsidyPayback ? T.subsidyPayback.toLocaleString() + ' days' : '—' }
+    ], 'Savings count solar used directly at home at the import tariff plus exported units at the export credit. Change either rate in Settings and every figure recalculates at once.');
+  } else if (kind === 'self') {
+    showModal('Self Sufficiency', [
+      { l: 'Today', v: selfPct + '%', c: css('--good') },
+      { l: 'Solar offset today', v: con > 0 ? Math.round((t.gen / con) * 100) + '%' : '0%' },
+      { l: 'Solar used at home', v: n4(selfUse) + ' kWh' },
+      { l: 'Still taken from grid', v: n4(t.imp) + ' kWh' },
+      { l: 'Lifetime self sufficiency', v: (T.selfSufficiency || 0) + '%' },
+      { l: 'Lifetime solar offset', v: (T.solarOffset || 0) + '%' }
+    ], 'Self sufficiency is the share of what the home used that came straight from the roof. Solar offset can exceed 100% on a strong day because surplus is exported rather than consumed.');
+  } else if (kind === 'life') {
+    showModal('Lifetime Performance', [
+      { l: 'Days logged', v: String(T.days || 0) },
+      { l: 'Total readings', v: (T.pulses || 0).toLocaleString() },
+      { l: 'Solar generated', v: n2(T.solarKwh) + ' kWh', c: css('--solar') },
+      { l: 'Grid imported', v: n2(T.importKwh) + ' kWh', c: css('--load') },
+      { l: 'Exported', v: n2(T.exportKwh) + ' kWh', c: css('--grid') },
+      { l: 'Consumed', v: n2(T.consumptionKwh) + ' kWh' },
+      { l: 'Highest solar reading', v: (T.peakSolarW || 0).toLocaleString() + ' W' },
+      { l: 'CO₂ avoided', v: n2(T.co2Kg) + ' kg', c: css('--good') }
+    ], 'Carbon avoided uses the emission factor in Settings (' + S.cfg.co2Factor + ' kg per kWh) applied to every unit the array has generated.');
+  } else if (kind === 'plant') {
+    showModal('Plant Details', [
+      { l: 'Device', v: S.cfg.deviceId },
+      { l: 'Plant', v: S.cfg.plantName },
+      { l: 'Capacity', v: S.cfg.capacityKwp + ' kWp' },
+      { l: 'Consumer number', v: S.cfg.consumerNo || '—' },
+      { l: 'Application number', v: S.cfg.applicationNo || '—' },
+      { l: 'Utility', v: S.cfg.utility || '—' },
+      { l: 'Location', v: S.cfg.location || '—' },
+      { l: 'Daylight window', v: S.cfg.dayStart + ':00 — ' + S.cfg.dayEnd + ':00' }
+    ], 'All of these values come from the configuration sheet and can be edited from the Settings panel without touching any code.');
+  } else {
+    showModal('System Status', [
+      { l: 'Build', v: 'v' + BUILD },
+      { l: 'Connection', v: S.online ? 'Connected' : 'Offline', c: S.online ? css('--good') : css('--bad') },
+      { l: 'Running as', v: MODE === 'embedded' ? 'Hosted application' : (MODE === 'remote' ? 'External site · linked backend' : 'Demo figures only') },
+      { l: 'Live feed', v: S.liveOn ? 'Running' : 'Paused' },
+      { l: 'Data source', v: S.simOn ? 'Simulated variation' : 'Device readings only' },
+      { l: 'Chart refresh', v: 'every ' + S.chartSec + ' s' },
+      { l: 'Cloud sync', v: 'every ' + S.syncSec + ' s' },
+      { l: 'Queued energy', v: n4(S.pending.imp + S.pending.exp + S.pending.gen) + ' kWh' },
+      { l: 'Awaiting confirmation', v: n4(S.inFlight.imp + S.inFlight.exp + S.inFlight.gen) + ' kWh' },
+      { l: 'Samples held', v: S.trend.length + ' of 120' }
+    ], 'The graph moves locally every few seconds while energy totals are batched and written once per sync interval. That keeps the chart smooth without exhausting the daily script quota.');
+  }
+}
+
+function inspectPoint(p) {
+  if (!p || !S.cfg) return;
+  const g = p.loadW - p.solarW;
+  showModal('Reading at ' + p.time, [
+    { l: 'Solar', v: p.solarW.toLocaleString() + ' W', c: css('--solar') },
+    { l: 'Home load', v: p.loadW.toLocaleString() + ' W', c: css('--load') },
+    { l: 'Grid', v: (g >= 0 ? '+' : '') + g.toLocaleString() + ' W', c: g >= 0 ? css('--load') : css('--good') },
+    { l: 'Change from previous', v: (p.delta >= 0 ? '+' : '') + p.delta + ' W' },
+    { l: 'Voltage', v: p.voltage + ' V' },
+    { l: 'Current', v: (p.current || 0) + ' A' },
+    { l: 'Solar used at home', v: (p.selfUseW || 0).toLocaleString() + ' W' },
+    { l: 'Hourly cost at this load', v: cur((p.loadW / 1000) * S.cfg.importRate) }
+  ], 'Held at this level the home would consume ' + (p.loadW / 1000).toFixed(3) + ' kWh per hour and ' +
+     ((p.loadW * 24) / 1000).toFixed(2) + ' kWh per day at ' + cur(S.cfg.importRate) + ' per unit.');
+}
+
+function inspectDayByDate(d) { const row = S.days.filter(x => x.date === d)[0]; if (row) inspectDay(row); }
+function inspectDay(d) {
+  showModal('Day Report — ' + d.date, [
+    { l: 'Solar generated', v: n4(d.solarKwh) + ' kWh', c: css('--solar') },
+    { l: 'Grid imported', v: n4(d.importKwh) + ' kWh', c: css('--load') },
+    { l: 'Exported', v: n4(d.exportKwh) + ' kWh', c: css('--grid') },
+    { l: 'Consumed', v: n4(d.consumptionKwh) + ' kWh' },
+    { l: 'Self sufficiency', v: d.selfSufficiency + '%', c: css('--good') },
+    { l: 'Solar offset', v: d.solarOffset + '%' },
+    { l: 'Peak solar / load', v: d.peakSolarW.toLocaleString() + ' W / ' + d.peakLoadW.toLocaleString() + ' W' },
+    { l: 'Import cost', v: cur(d.importCost) },
+    { l: 'Export credit', v: cur(d.exportCredit), c: css('--good') },
+    { l: 'Net bill', v: cur(d.netBill) },
+    { l: 'Savings', v: cur(d.savings), c: css('--good') },
+    { l: 'CO₂ avoided', v: n2(d.co2Kg) + ' kg' }
+  ], 'Recorded from ' + d.pulses.toLocaleString() + ' readings, last updated at ' + (d.time || '—') +
+     '. Mode: ' + (d.syncMode || '—') + '.');
+}
+
+/* ============================================================
+ *  SETTINGS
+ * ========================================================== */
+const EDITABLE = [
+  ['plant_name', 'Plant Name', 'text'], ['device_id', 'Device ID', 'text'],
+  ['consumer_no', 'Consumer Number', 'text'], ['application_no', 'Application Number', 'text'],
+  ['utility', 'Utility / DISCOM', 'text'], ['location', 'Location', 'text'],
+  ['capacity_kwp', 'Capacity (kWp)', 'number'], ['import_rate', 'Import Tariff / kWh', 'number'],
+  ['export_rate', 'Export Credit / kWh', 'number'], ['currency_symbol', 'Currency Symbol', 'text'],
+  ['subsidy_amount', 'Subsidy Received', 'number'], ['co2_factor', 'CO₂ kg per kWh', 'number'],
+  ['day_start_hour', 'Daylight Start Hour', 'number'], ['day_end_hour', 'Daylight End Hour', 'number'],
+  ['base_solar_w', 'Default Solar Base (W)', 'number'], ['base_load_w', 'Default Load Base (W)', 'number'],
+  ['chart_refresh_sec', 'Chart Refresh (s)', 'number'], ['cloud_sync_sec', 'Cloud Sync (s)', 'number'],
+  ['history_days', 'History Window (days)', 'number']
+];
+
+function openSettings() {
+  if (!S.cfg) { toast('Configuration not loaded yet.', 'warn'); return; }
+  $('setForm').innerHTML = EDITABLE.map(f => {
+    const v = (S.cfg.raw && S.cfg.raw[f[0]]) ? S.cfg.raw[f[0]].value : '';
+    return '<div><label>' + f[1] + '</label><input id="cfg_' + f[0] + '" type="' + f[2] +
+           '" step="any" value="' + String(v).replace(/"/g, '&quot;') + '" /></div>';
+  }).join('');
+  $('mSettings').classList.add('show');
+}
+
+function saveSettings() {
+  if (!hasBackend()) { toast('Settings can only be saved when connected.', 'warn'); return; }
+  const changes = {};
+  EDITABLE.forEach(f => { const el = $('cfg_' + f[0]); if (el) changes[f[0]] = el.value; });
+  srvConfig(changes, res => {
+      if (!res || !res.config) { toast('Could not save settings.', 'err'); return; }
+      S.cfg = res.config;
+      S.chartSec = S.cfg.chartRefreshSec; S.syncSec = S.cfg.cloudSyncSec; S.countdown = S.syncSec;
+      setSel('selChart', S.chartSec); setSel('selSync', S.syncSec);
+      startChartTimer(); paintStatic(); paintAll();
+      closeM('mSettings');
+      toast(res.updated + ' setting(s) saved.');
+    },
+    e => toast('Could not save settings.', 'err'));
+}
+
+/* test hook — harmless in production */
+window.setDaysForTest = function (d) { S.days = d; S.totals = S.totals || {}; };
+
+/* keyboard shortcuts */
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === 's') syncNow();
+  if (e.key === 'r') refreshFromCloud(false);
+  if (e.key === 'l') toggleLive();
+  if (e.key === 't') toggleTheme();
+  if (e.key === 'Escape') { closeM('mInspect'); closeM('mSettings'); }
+});
+</script>
+</body>
+</html>
