@@ -1,7 +1,7 @@
 /*************************************************************
  *  PC311_W_TY — SOLAR & GRID COMMAND CENTER
  *  Backend : Code.gs
- *  Version : 4.1.0
+ *  Version : 4.1.1
  *  Engine  : Apps Script  +  Spreadsheet  (self-installing)
  *
  *  WHAT THIS FILE DOES
@@ -21,7 +21,7 @@
  *     live figures from this workbook.
  *************************************************************/
 
-const APP_VERSION   = '4.1.0';
+const APP_VERSION   = '4.1.1';
 const SHEET_LOGS    = 'Live_Device_Logs';
 const SHEET_SUMMARY = 'Daily_Solar_Summary';
 const SHEET_CONFIG  = 'System_Config';
@@ -66,7 +66,7 @@ const DEFAULT_CONFIG = [
   ['application_no',   'Application Number',          'NP-UPMAV26-12900037',  'Net metering application reference'],
   ['location',         'Location',                    'Lucknow, India',       'Plant site'],
   ['utility',          'Utility / DISCOM',            'MVVNL',                'Distribution company'],
-  ['capacity_kwp',     'Solar Capacity (kWp)',        '3.0',                  'Installed DC array capacity'],
+  ['capacity_kwp',     'Solar Capacity (kWp)',        '7.0',                  'Installed DC array capacity'],
   ['import_rate',      'Import Tariff (per kWh)',     '6.50',                 'Cost of one unit bought from grid'],
   ['export_rate',      'Export Credit (per kWh)',     '6.50',                 'Credit for one unit sent to grid'],
   ['currency_symbol',  'Currency Symbol',             '₹',               'Symbol used on every money figure'],
@@ -250,7 +250,7 @@ function getConfig() {
     applicationNo:  val('application_no', ''),
     location:       val('location', ''),
     utility:        val('utility', ''),
-    capacityKwp:    n('capacity_kwp', 3),
+    capacityKwp:    n('capacity_kwp', 7),
     importRate:     n('import_rate', 6.5),
     exportRate:     n('export_rate', 6.5),
     currency:       val('currency_symbol', '₹'),

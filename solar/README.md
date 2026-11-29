@@ -1,6 +1,6 @@
 # PC311_W_TY — Solar & Grid Command Center
 
-Build **4.1.0** · a live monitoring dashboard for a rooftop net-metering solar plant.
+Build **4.1.1** · a live monitoring dashboard for a rooftop net-metering solar plant.
 
 The dashboard shows generation, household consumption, grid import and export,
 self-sufficiency, tariff savings and avoided CO₂ — with an animated energy-flow

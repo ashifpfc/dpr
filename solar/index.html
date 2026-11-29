@@ -150,7 +150,7 @@ canvas{cursor:pointer}
       </div>
     </div>
     <div class="row">
-      <span class="chip" id="chVer">v4.1.0</span>
+      <span class="chip" id="chVer">v4.1.1</span>
       <span class="chip" id="chPhase"><span class="dot"></span>—</span>
       <span class="chip ok" id="chLink"><span class="dot"></span>LIVE</span>
       <span class="clock" id="clock">--:--:--</span>
@@ -341,7 +341,7 @@ canvas{cursor:pointer}
   </div>
 
   <div class="t-xs dim" style="text-align:center;padding:6px 0 18px">
-    PC311_W_TY Solar &amp; Grid Command Center · Build <span id="footVer">4.1.0</span> · <span id="footPlant">—</span>
+    PC311_W_TY Solar &amp; Grid Command Center · Build <span id="footVer">4.1.1</span> · <span id="footPlant">—</span>
   </div>
 </div>
 
@@ -379,7 +379,7 @@ canvas{cursor:pointer}
  * PC311_W_TY — Solar & Grid Command Center  |  Front end
  * Build 4.0.0
  *************************************************************/
-const BUILD = '4.1.0';
+const BUILD = '4.1.1';
 
 const S = {
   cfg: null,
@@ -540,7 +540,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 function applyFallbackConfig() {
   S.cfg = { version: BUILD, deviceId: 'PC311_W_TY', plantName: 'Rooftop Plant', consumerNo: '', applicationNo: '',
-    location: '', utility: '', capacityKwp: 3, importRate: 6.5, exportRate: 6.5, currency: '₹', currencyCode: 'INR',
+    location: '', utility: '', capacityKwp: 7, importRate: 6.5, exportRate: 6.5, currency: '₹', currencyCode: 'INR',
     subsidy: 0, dayStart: 6, dayEnd: 18, chartRefreshSec: 5, cloudSyncSec: 60, baseSolarW: 1450, baseLoadW: 1180,
     co2Factor: 0.82, historyDays: 30, raw: {} };
   S.totals = { days: 0, importKwh: 0, exportKwh: 0, solarKwh: 0, consumptionKwh: 0, selfUseKwh: 0, savings: 0,
